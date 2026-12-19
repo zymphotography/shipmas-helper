@@ -1,3 +1,353 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shipmas Helper Agent</title><style>body{font-family:system-ui;margin:0;background:#0f172a;color:#e2e8f0}main{max-width:760px;margin:auto;padding:32px 20px}h1{font-size:40px}textarea{width:100%;height:110px;border-radius:12px;padding:12px;font-size:16px}button{background:#22c55e;border:0;padding:12px 22px;border-radius:10px;font-weight:700;cursor:pointer}.card{background:#1e293b;border-radius:14px;padding:18px;margin-top:18px}li{margin:10px 0}</style></head><body><main><h1>🎄 Shipmas Helper Agent</h1><p>Hire me to turn a messy goal into a ship-ready plan in seconds. Try: “Launch my Christmas gift guide this weekend”.</p><textarea id="g" placeholder="What do you need done?"></textarea><br><br><button onclick="run()">Hire agent</button><div id="out"></div></main><script>
-function run(){const g=document.getElementById('g').value.trim()||'Launch my project';const words=g.split(/\s+/).length;const steps=[`Define done: ${g} — one visible result a stranger can try.`,'Cut scope to the smallest useful version (v1) that proves value.','Build v1 today; deploy a public link before polishing.','Show 2 real users, collect blunt feedback, fix the top issue.','Ship v2, post the link, and ask for one concrete next action.'];document.getElementById('out').innerHTML=`<div class="card"><h2>Plan for: ${g.replace(/</g,'&lt;')}</h2><p>Estimated focus: ${Math.max(2,Math.min(8,words))} sessions · First result: today</p><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol><p><b>Next action (15 min):</b> write the v1 checklist and start step 1 now.</p></div>`}
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shipmas Helper Agent — hire a planning agent in 60 seconds</title>
+<meta name="description" content="A browser-native, hireable planning agent: turn a fuzzy goal into a scoped work order, dated schedule, tracked checklist and a 15-minute next action. No signup, no API key.">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Shipmas Helper Agent","applicationCategory":"Productivity","operatingSystem":"Web browser","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Browser-native hireable planning agent prototype. Deterministic rule-based planner; not connected to the Fetch.ai network, no LLM calls, data stays in localStorage."}
+</script>
+<style>
+:root{--bg:#0b1220;--panel:#131c2e;--panel2:#1a2740;--ink:#e8eef7;--muted:#9fb0c7;--green:#34d399;--red:#f87171;--gold:#fbbf24;--line:#26334d}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:radial-gradient(900px 500px at 80% -10%,#1d3a2a 0,transparent 60%),radial-gradient(700px 400px at 0 0,#3a1d24 0,transparent 55%),var(--bg);color:var(--ink)}
+main{max-width:920px;margin:auto;padding:28px 18px 60px}
+a{color:var(--green)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.02em}
+.badges span{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted);margin-left:6px}
+h1{font-size:clamp(30px,5.4vw,46px);line-height:1.08;margin:26px 0 10px}
+.sub{color:var(--muted);font-size:17px;max-width:640px;margin:0 0 8px}
+.countdown{color:var(--gold);font-weight:700;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h2{margin:0 0 12px;font-size:19px}
+.agent-head{display:flex;gap:14px;align-items:center}
+.avatar{font-size:40px;background:var(--panel2);border-radius:14px;width:68px;height:68px;display:grid;place-items:center;flex:none}
+.agent-head b{font-size:20px}.agent-head div div{color:var(--muted);font-size:14px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:14px;margin-top:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
+textarea,input,select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:11px 12px;font-size:15px;font-family:inherit}
+textarea{min-height:74px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.checks{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+.checks label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:14px}
+.checks input{width:auto}
+button{background:var(--green);color:#06281b;border:0;padding:12px 20px;border-radius:10px;font-weight:800;cursor:pointer;font-size:15px}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600}
+button.small{padding:8px 13px;font-size:13px}
+button:active{transform:translateY(1px)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);font-weight:600;padding:8px 12px;font-size:13px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+#status{margin-top:16px;font-size:14px;color:var(--gold);min-height:20px}
+.steps{list-style:none;padding:0;margin:14px 0}
+.steps li{display:flex;gap:10px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:9px 0}
+.steps input{width:18px;height:18px;margin-top:2px;flex:none}
+.steps .when{color:var(--gold);font-size:12px;font-weight:700;white-space:nowrap}
+.steps .done-text{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--gold));transition:width .4s}
+.meta{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin:10px 0}
+.meta b{color:var(--ink)}
+.callout{border-left:4px solid var(--gold);background:var(--panel2);border-radius:0 12px 12px 0;padding:12px 16px;margin:14px 0;font-size:15px}
+.callout.risk{border-color:var(--red)}
+.hidden{display:none}
+.term{background:#050a12;border:1px solid var(--line);border-radius:12px;padding:14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin-top:16px}
+.term .out{white-space:pre-wrap;color:#a7f3d0;min-height:44px}
+.term input{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 2px 2px;font-family:inherit}
+footer{color:var(--muted);font-size:13px;margin-top:34px;line-height:1.7}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall 2.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.9}}
+@media print{body{background:#fff;color:#111}.card{background:#fff;border-color:#ccc}button,.presets,.term,#intake,.badges{display:none!important}.steps li{background:#fff}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div class="brand">🎄 Shipmas Helper</div>
+    <div class="badges"><span>Local demo</span><span>No API key</span><span>Public repo</span><span>$0 to hire</span></div>
+  </div>
+
+  <h1>Hire a planning agent.<br>Ship by Christmas.</h1>
+  <p class="sub">Give me a fuzzy goal. I interview you, cut the scope, and hand back a dated work order with a tracked checklist and one 15-minute next action. No signup — your plan never leaves this browser.</p>
+  <p class="countdown" id="countdown"></p>
+
+  <div class="grid">
+    <section class="card" aria-label="Agent card">
+      <div class="agent-head">
+        <div class="avatar" aria-hidden="true">🧑‍🎄</div>
+        <div><b>Elfred, Shipmas Helper</b><div>Planning / scoping agent · browser-native prototype</div></div>
+      </div>
+      <dl class="kv">
+        <dt>Capabilities</dt><dd>Goal intake · scope cutting · backward scheduling · checklist tracking · Markdown export</dd>
+        <dt>Deliverable</dt><dd>Work order: done-definition, out-of-scope list, dated steps, top risk, next 15-min action</dd>
+        <dt>Hire terms</dt><dd>$0, instant, unlimited revisions in this tab</dd>
+        <dt>Constraints</dt><dd>Deterministic rules, no LLM · localStorage only · not on the Fetch.ai network (yet — see README roadmap)</dd>
+        <dt>State</dt><dd id="agentState">idle — waiting to be hired</dd>
+      </dl>
+      <div class="presets" aria-label="Sample hires">
+        <button type="button" data-preset="0">▶ Sample: agent demo</button>
+        <button type="button" data-preset="1">▶ Sample: gift guide</button>
+        <button type="button" data-preset="2">▶ Sample: content week</button>
+      </div>
+    </section>
+
+    <section class="card" id="intake" aria-label="Hire intake">
+      <h2>Before I accept the job, 4 answers:</h2>
+      <label for="goal">1 · What do you need done?</label>
+      <textarea id="goal" placeholder="Launch my Christmas gift guide this weekend"></textarea>
+      <label for="done">2 · What does “done” look like, in one line?</label>
+      <input id="done" placeholder="A stranger can open the link and buy a gift from it">
+      <div class="row">
+        <div><label for="deadline">3 · Deadline</label><input id="deadline" type="date"></div>
+        <div><label for="hours">Hours you can give per day</label>
+          <select id="hours"><option>1</option><option selected>2</option><option>4</option><option>6</option></select></div>
+      </div>
+      <label>4 · What do you already have?</label>
+      <div class="checks">
+        <label><input type="checkbox" id="hasCode"> I can build it</label>
+        <label><input type="checkbox" id="hasAudience"> I have an audience</label>
+        <label><input type="checkbox" id="hasAssets"> I have content/assets</label>
+      </div>
+      <div class="actions">
+        <button type="button" id="hire">Hire agent →</button>
+        <button type="button" class="ghost" id="reset">Reset</button>
+      </div>
+      <div id="status" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <section class="card hidden" id="order" aria-label="Work order" style="margin-top:16px">
+    <h2 id="orderTitle">Work order</h2>
+    <div class="meta" id="orderMeta"></div>
+    <div class="bar" role="progressbar" aria-label="Progress"><i id="barFill"></i></div>
+    <p class="meta"><span id="progressText">0/0 done</span></p>
+    <div class="callout" id="nextAction"></div>
+    <ol class="steps" id="steps"></ol>
+    <div class="callout risk hidden" id="risk"></div>
+    <p id="outScope" style="color:var(--muted);font-size:14px"></p>
+    <div class="actions">
+      <button type="button" class="small" id="copyMd">Copy as Markdown</button>
+      <button type="button" class="small ghost" id="downloadMd">Download .md</button>
+      <button type="button" class="small ghost" id="share">Copy share link</button>
+      <button type="button" class="small ghost" id="printBtn">Print work order</button>
+    </div>
+    <div class="term" aria-label="Agent terminal">
+      <div class="out" id="termOut">Elfred terminal — try /status /next /export /help</div>
+      <input id="termIn" placeholder="/next" aria-label="Terminal command">
+    </div>
+    <p style="margin-top:18px;font-size:14px">Was this plan useful?
+      <button type="button" class="small ghost" id="fbUp">👍 Yes</button>
+      <button type="button" class="small ghost" id="fbDown">👎 Not really</button>
+      <span id="fbCount" style="color:var(--muted)"></span>
+    </p>
+  </section>
+
+  <footer>
+    Built for Merry Shipmas · Main challenge: Fetch.ai “Get your agent hired” — this page demonstrates the hiring pattern
+    (agent card → hire request → scoped engagement → tracked deliverable) as a browser-native prototype.
+    It is <b>not</b> registered on Agentverse and makes no LLM or sponsor API calls; see the
+    <a href="https://github.com/zymphotography/shipmas-helper">public repo README</a> for the honest mapping and roadmap.
+    Nebius power-up: public GitHub repo. Shelled AI power-up: terminal-style agent console above (inspired-by, not integrated).
+    Live: <a href="https://zymphotography.github.io/shipmas-helper/">zymphotography.github.io/shipmas-helper</a>
+  </footer>
+</main>
+<div class="confetti" id="confetti"></div>
+
+<script>
+"use strict";
+/* ---------- pure planning engine (deterministic, testable) ---------- */
+const DOMAINS=[
+ {id:"agent",keys:["agent","fetch","uagent","bot","chatbot","ai "],label:"AI agent",
+  steps:["Write the agent card: name, one job, inputs, outputs, hire terms","Build the smallest loop: intake → one useful answer → handoff","Put it behind a public link a stranger can open without signup","Watch 2 people hire it cold; note where they hesitate","Fix the #1 hesitation, re-ship, post the link with one ask"],
+  next:"Write the agent card (name, one job, input, output) on paper — 15 minutes, no code.",
+  cut:"No auth, payments, or multi-agent orchestration in v1."},
+ {id:"web",keys:["website","landing","page","site","guide","shop","store","portfolio"],label:"web launch",
+  steps:["Sketch the one page: headline, proof, single call to action","Build v1 with real content, not lorem ipsum","Deploy to a public URL and open it on your phone","Send the link to 2 real people; ask what they'd click first","Fix the top confusion, then announce it where your users are"],
+  next:"Write the headline and the single call to action — if those two lines work, the page works.",
+  cut:"No CMS, accounts, or analytics rabbit holes in v1."},
+ {id:"app",keys:["app","tool","plugin","extension","game","dashboard","tracker"],label:"app / tool",
+  steps:["Define the one core loop a user repeats; cut everything else","Build the loop end-to-end, ugly but working","Deploy a public link before polishing anything","Give it to 2 users; fix only what blocks the loop","Ship v2 and ask each user for one concrete next action"],
+  next:"Create the repo and commit an empty shell with the core loop drawn in the README.",
+  cut:"No settings screens, themes, or sync in v1."},
+ {id:"content",keys:["video","content","post","newsletter","channel","social","blog","podcast"],label:"content",
+  steps:["Pick one audience and one promise per piece","Draft 3 hooks; keep the one a stranger would click","Publish piece #1 today, imperfect beats unpublished","Read every comment; steal the best question for piece #2","Batch the next 3 pieces from what actually landed"],
+  next:"Draft 3 hooks in 15 minutes and circle the one you'd click as a stranger.",
+  cut:"No new platform, logo, or gear purchase before piece #3."},
+ {id:"event",keys:["event","party","meetup","workshop","launch party","gathering"],label:"event",
+  steps:["Lock date, place, and the one-sentence invite","Invite 5 anchor guests personally before any public post","Confirm the run-of-show in 5 bullet points","Send reminders with one clear arrival instruction","Post photos + one follow-up ask within 24 hours"],
+  next:"Text the first 3 anchor guests now — an event with anchors fills itself.",
+  cut:"No sponsors, merch, or printed anything in v1."},
+ {id:"generic",keys:[],label:"project",
+  steps:["Define done: one visible result a stranger can try","Cut scope to the smallest useful version that proves value","Build v1 today; share a public link before polishing","Show 2 real people, collect blunt feedback, fix the top issue","Ship v2, post the link, ask for one concrete next action"],
+  next:"Write the v1 checklist (max 5 items) and start item 1 now.",
+  cut:"Anything a first user won't touch in minute one is out of v1."}
+];
+function detectDomain(goal){const g=" "+String(goal||"").toLowerCase()+" ";
+  for(const d of DOMAINS){if(d.keys.some(k=>g.includes(k)))return d;}
+  return DOMAINS[DOMAINS.length-1];}
+function daysBetween(a,b){return Math.round((b-a)/86400000);}
+function fmtDate(d){return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});}
+function buildPlan(input,now){
+  now=now||new Date();
+  const goal=(input.goal||"").trim()||"Launch my project";
+  const domain=detectDomain(goal);
+  let deadline=input.deadline?new Date(input.deadline+"T23:59:59"):new Date(now.getTime()+7*86400000);
+  if(isNaN(deadline))deadline=new Date(now.getTime()+7*86400000);
+  const daysLeft=Math.max(0,daysBetween(new Date(now.toDateString()),new Date(deadline.toDateString())));
+  const hours=Math.min(12,Math.max(1,Number(input.hours)||2));
+  const words=goal.split(/\s+/).filter(Boolean).length;
+  const complexity=words>14?2:words>8?1:0;
+  const sessions=Math.max(2,Math.min(10,3+complexity+(input.hasCode?0:1)+(input.hasAssets?0:1)));
+  const totalHours=sessions*hours;
+  let steps=domain.steps.slice();
+  if(!input.hasAudience)steps.splice(3,0,"No audience yet: personally recruit your first 2 testers before building more");
+  if(!input.hasAssets&&domain.id!=="generic")steps.splice(1,0,"Gather raw material first: 30 minutes collecting examples/assets beats guessing");
+  if(daysLeft<=2)steps=steps.slice(0,4);
+  const span=Math.max(1,daysLeft);
+  const dated=steps.map((text,i)=>{
+    const offset=steps.length===1?0:Math.round(i*(span-1)/Math.max(1,steps.length-1));
+    const d=new Date(now.getTime()+offset*86400000);
+    return {text,date:fmtDate(d),done:false};
+  });
+  const risk=daysLeft<=1?"Scope risk is critical: under 48 hours left. Ship the 4-step cut, nothing else."
+    :daysLeft<=3?"Scope risk is high: 3 days or less. One feature, public link today, feedback tomorrow."
+    :totalHours>daysLeft*hours?"Capacity risk: estimated "+totalHours+"h vs "+(daysLeft*hours)+"h available. Cut a step or add hours."
+    :"Main risk is polishing in private. The public link comes before the pretty version.";
+  const ticket="S-"+Math.abs([...goal].reduce((a,c)=>((a*31+c.charCodeAt(0))|0),7)%9000+1000);
+  return {ticket,goal,done:(input.done||"").trim(),domain:domain.label,daysLeft,hours,sessions,totalHours,
+    steps:dated,next:domain.next,outScope:domain.cut,risk,
+    deadline:fmtDate(deadline)};
+}
+function planToMarkdown(p){
+  const lines=["# Work order "+p.ticket+" — "+p.goal,"",
+   "- Done when: "+(p.done||"a stranger can try the result"),
+   "- Deadline: "+p.deadline+" ("+p.daysLeft+" days left)",
+   "- Budget: ~"+p.totalHours+"h in "+p.sessions+" sessions of "+p.hours+"h",
+   "- Out of scope: "+p.outScope,"- Top risk: "+p.risk,"",
+   "## Next 15 minutes",p.next,"","## Steps"];
+  p.steps.forEach(s=>lines.push("- ["+(s.done?"x":" ")+"] **"+s.date+"** — "+s.text));
+  lines.push("","_Planned by Shipmas Helper Agent (browser-native prototype)._");
+  return lines.join("\n");
+}
+if(typeof module!=="undefined"&&module.exports){module.exports={buildPlan,planToMarkdown,detectDomain};}
+
+/* ---------- UI (browser only) ---------- */
+if(typeof document!=="undefined"){
+const $=id=>document.getElementById(id);
+const PRESETS=[
+ {goal:"Build a Fetch.ai agent demo people can hire by Dec 20",done:"A stranger opens the link, hires the agent, gets a useful plan",hours:4,hasCode:true,hasAudience:false,hasAssets:true},
+ {goal:"Launch my Christmas gift guide this weekend",done:"A stranger can open the link and pick a gift in under a minute",hours:2,hasCode:false,hasAudience:true,hasAssets:false},
+ {goal:"Create a 1-week content plan for my hackathon project",done:"7 posts drafted, first one published today",hours:1,hasCode:false,hasAudience:false,hasAssets:true}];
+let plan=null;
+const KEY="shipmas-helper-v1",FB="shipmas-helper-feedback";
+function setState(s){$("agentState").textContent=s;}
+function status(t){$("status").textContent=t;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(plan));}catch(e){}}
+function render(){
+  if(!plan)return;
+  $("order").classList.remove("hidden");
+  $("orderTitle").textContent="Work order "+plan.ticket+" — "+plan.goal;
+  const meta=$("orderMeta");meta.textContent="";
+  [["Type",plan.domain],["Deadline",plan.deadline+" ("+plan.daysLeft+"d left)"],
+   ["Budget","~"+plan.totalHours+"h · "+plan.sessions+" sessions"],
+   ["Done when",plan.done||"a stranger can try the result"]].forEach(([k,v])=>{
+    const s=document.createElement("span");const b=document.createElement("b");b.textContent=k+": ";
+    s.append(b,document.createTextNode(v));meta.append(s);});
+  $("nextAction").textContent="⏱ Next 15 minutes: "+plan.next;
+  const ol=$("steps");ol.textContent="";
+  plan.steps.forEach((s,i)=>{
+    const li=document.createElement("li");
+    const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!s.done;
+    cb.setAttribute("aria-label","Mark step done");
+    const when=document.createElement("span");when.className="when";when.textContent=s.date;
+    const txt=document.createElement("span");txt.textContent=s.text;if(s.done)txt.className="done-text";
+    cb.addEventListener("change",()=>{s.done=cb.checked;save();render();
+      const left=plan.steps.filter(x=>!x.done).length;
+      setState(left===0?"done — work order complete 🎉":"executing — "+left+" step(s) left");
+      status(left===0?"All steps done. Ship it and post the link.":"Step updated. Next: "+(plan.steps.find(x=>!x.done)||{}).text);
+      if(left===0)confetti();});
+    li.append(cb,when,txt);ol.append(li);});
+  const doneN=plan.steps.filter(s=>s.done).length;
+  $("barFill").style.width=(plan.steps.length?Math.round(doneN/plan.steps.length*100):0)+"%";
+  $("progressText").textContent=doneN+"/"+plan.steps.length+" done";
+  const r=$("risk");r.textContent="⚠ "+plan.risk;r.classList.remove("hidden");
+  $("outScope").textContent="Out of scope for v1: "+plan.outScope;
+  save();
+}
+function hire(fromPreset){
+  const input={goal:$("goal").value,done:$("done").value,deadline:$("deadline").value,
+    hours:$("hours").value,hasCode:$("hasCode").checked,hasAudience:$("hasAudience").checked,hasAssets:$("hasAssets").checked};
+  if(!input.goal.trim()){status("Tell me the job first — one line is enough.");$("goal").focus();return;}
+  setState("hired → interviewing → scoping…");status("Elfred is scoping your job…");
+  setTimeout(()=>{plan=buildPlan(input);setState("plan ready — executing");status("Work order "+plan.ticket+" ready. Start with the 15-minute action.");
+    render();$("order").scrollIntoView({behavior:"smooth",block:"start"});},fromPreset?60:450);
+}
+function confetti(){const box=$("confetti");const colors=["#34d399","#f87171","#fbbf24","#60a5fa"];
+  for(let i=0;i<70;i++){const p=document.createElement("i");
+    p.style.left=Math.random()*100+"vw";p.style.background=colors[i%4];
+    p.style.animationDelay=(Math.random()*.5)+"s";box.append(p);setTimeout(()=>p.remove(),3400);}}
+async function copyText(t,msg){try{await navigator.clipboard.writeText(t);status(msg);}
+  catch(e){status("Clipboard blocked — select and copy manually.");}}
+$("hire").addEventListener("click",()=>hire(false));
+$("goal").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))hire(false);});
+$("reset").addEventListener("click",()=>{plan=null;try{localStorage.removeItem(KEY);}catch(e){}
+  $("order").classList.add("hidden");setState("idle — waiting to be hired");status("");});
+document.querySelectorAll("[data-preset]").forEach(btn=>btn.addEventListener("click",()=>{
+  const p=PRESETS[Number(btn.dataset.preset)];
+  $("goal").value=p.goal;$("done").value=p.done;$("hours").value=String(p.hours);
+  $("hasCode").checked=p.hasCode;$("hasAudience").checked=p.hasAudience;$("hasAssets").checked=p.hasAssets;
+  const shipmas=new Date("2026-12-20T23:59:59-08:00");
+  const d=Date.now()<shipmas.getTime()?shipmas:new Date(Date.now()+6*86400000);
+  $("deadline").value=d.toISOString().slice(0,10);
+  hire(true);}));
+$("copyMd").addEventListener("click",()=>plan&&copyText(planToMarkdown(plan),"Plan copied as Markdown."));
+$("downloadMd").addEventListener("click",()=>{if(!plan)return;
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([planToMarkdown(plan)],{type:"text/markdown"}));
+  a.download="work-order-"+plan.ticket+".md";a.click();URL.revokeObjectURL(a.href);});
+$("share").addEventListener("click",()=>{if(!plan)return;
+  const q=new URLSearchParams({goal:plan.goal,done:plan.done,hours:String(plan.hours)});
+  copyText(location.origin+location.pathname+"#"+q.toString(),"Share link copied — it pre-fills the hire form.");});
+$("printBtn").addEventListener("click",()=>window.print());
+function feedback(up){let f={up:0,down:0};try{f=JSON.parse(localStorage.getItem(FB))||f;}catch(e){}
+  f[up?"up":"down"]++;try{localStorage.setItem(FB,JSON.stringify(f));}catch(e){}
+  $("fbCount").textContent="Thanks — local tally 👍"+f.up+" / 👎"+f.down+" (stored only in your browser)";}
+$("fbUp").addEventListener("click",()=>feedback(true));
+$("fbDown").addEventListener("click",()=>feedback(false));
+$("termIn").addEventListener("keydown",e=>{if(e.key!=="Enter")return;
+  const raw=e.target.value.trim();const cmd=raw.toLowerCase();e.target.value="";const out=$("termOut");
+  if(cmd.startsWith("/hire ")){const goal=raw.slice(6).trim();
+    if(!goal){out.textContent="Usage: /hire <your goal>";return;}
+    plan=buildPlan({goal,hours:2,hasCode:true,hasAudience:false,hasAssets:true});
+    setState("plan ready — executing");render();
+    out.textContent="Hired via terminal. Work order "+plan.ticket+" ("+plan.domain+"):\n"+
+      plan.steps.map((s,i)=>(i+1)+". ["+s.date+"] "+s.text).join("\n")+"\nNext 15 min: "+plan.next;return;}
+  if(!plan){out.textContent="No active hire. Try /hire <goal>, or fill the form.";return;}
+  if(cmd==="/status")out.textContent=plan.ticket+" · "+plan.steps.filter(s=>s.done).length+"/"+plan.steps.length+" done · deadline "+plan.deadline;
+  else if(cmd==="/next"){const n=plan.steps.find(s=>!s.done);out.textContent=n?("Next ("+n.date+"): "+n.text+"\n15-min action: "+plan.next):"All done. Ship it. 🎉";}
+  else if(cmd==="/export"){copyText(planToMarkdown(plan),"Exported to clipboard.");out.textContent="Markdown plan copied to clipboard.";}
+  else if(cmd==="/help")out.textContent="/hire <goal> — hire Elfred from the terminal\n/status — progress\n/next — next step + 15-min action\n/export — copy Markdown plan";
+  else out.textContent="Unknown command. Try /help";});
+/* countdown to Shipmas deadline Dec 20 23:59 PT = Dec 21 07:59 UTC */
+(function(){const end=new Date("2026-12-21T07:59:00Z");const el=$("countdown");
+  function tick(){const ms=end-Date.now();
+    if(ms<=0){el.textContent="🎄 Shipmas deadline reached — ship whatever you have.";return;}
+    const d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),m=Math.floor(ms%3600000/60000);
+    el.textContent="⏳ "+d+"d "+h+"h "+m+"m left to ship (Merry Shipmas deadline Dec 20, 23:59 PT)";}
+  tick();setInterval(tick,60000);})();
+/* restore: share link first, then saved plan */
+(function(){if(location.hash.length>1){const q=new URLSearchParams(location.hash.slice(1));
+    if(q.get("goal")){$("goal").value=q.get("goal");$("done").value=q.get("done")||"";
+      if(q.get("hours"))$("hours").value=q.get("hours");status("Shared hire pre-filled — hit “Hire agent”.");return;}}
+  try{const saved=JSON.parse(localStorage.getItem(KEY));
+    if(saved&&saved.steps){plan=saved;setState("resumed — work order "+plan.ticket);render();}}catch(e){}})();
+}
+</script>
+</body>
+</html>
