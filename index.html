@@ -55,6 +55,11 @@ button:active{transform:translateY(1px)}
 .meta b{color:var(--ink)}
 .callout{border-left:4px solid var(--gold);background:var(--panel2);border-radius:0 12px 12px 0;padding:12px 16px;margin:14px 0;font-size:15px}
 .callout.risk{border-color:var(--red)}
+.budget{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:12px 16px;margin:14px 0;font-size:14px}
+.budget table{width:100%;border-collapse:collapse}.budget td{padding:4px 0;color:var(--muted)}
+.budget td:last-child{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.budget tr.total td{border-top:1px solid var(--line);color:var(--ink);font-weight:800;padding-top:8px}
+.budget p{margin:8px 0 0;color:var(--muted)}
 .hidden{display:none}
 .term{background:#050a12;border:1px solid var(--line);border-radius:12px;padding:14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin-top:16px}
 .term .out{white-space:pre-wrap;color:#a7f3d0;min-height:44px}
@@ -108,6 +113,13 @@ footer{color:var(--muted);font-size:13px;margin-top:34px;line-height:1.7}
         <div><label for="hours">Hours you can give per day</label>
           <select id="hours"><option>1</option><option selected>2</option><option>4</option><option>6</option></select></div>
       </div>
+      <div class="row">
+        <div><label for="budgetItems">Money budget — items ($)</label><input id="budgetItems" type="number" min="0" step="0.01" inputmode="decimal" placeholder="100"></div>
+        <div><label for="budgetShipping">Shipping ($)</label><input id="budgetShipping" type="number" min="0" step="0.01" inputmode="decimal" placeholder="15"></div>
+      </div>
+      <label for="budgetHidden">Hidden costs ($) — tax, fees, wrapping, returns buffer</label>
+      <input id="budgetHidden" type="number" min="0" step="0.01" inputmode="decimal" placeholder="10">
+      <p style="color:var(--muted);font-size:13px;margin:6px 0 0">Your all-in total = items + shipping + hidden costs. Never judge the budget by the item price alone.</p>
       <label>4 · What do you already have?</label>
       <div class="checks">
         <label><input type="checkbox" id="hasCode"> I can build it</label>
@@ -128,6 +140,7 @@ footer{color:var(--muted);font-size:13px;margin-top:34px;line-height:1.7}
     <div class="bar" role="progressbar" aria-label="Progress"><i id="barFill"></i></div>
     <p class="meta"><span id="progressText">0/0 done</span></p>
     <div class="callout" id="nextAction"></div>
+    <div class="budget" id="budgetBox" aria-label="All-in budget breakdown"></div>
     <ol class="steps" id="steps"></ol>
     <div class="callout risk hidden" id="risk"></div>
     <p id="outScope" style="color:var(--muted);font-size:14px"></p>
@@ -192,6 +205,11 @@ function detectDomain(goal){const g=" "+String(goal||"").toLowerCase()+" ";
   for(const d of DOMAINS){if(d.keys.some(k=>g.includes(k)))return d;}
   return DOMAINS[DOMAINS.length-1];}
 function daysBetween(a,b){return Math.round((b-a)/86400000);}
+function money(v){const n=Number(v);return isFinite(n)&&n>0?Math.round(n*100)/100:0;}
+function fmtMoney(n){return "$"+money(n).toFixed(2);}
+function allInBudget(input){input=input||{};
+  const items=money(input.budgetItems),shipping=money(input.budgetShipping),hidden=money(input.budgetHidden);
+  return {items,shipping,hidden,allIn:Math.round((items+shipping+hidden)*100)/100};}
 function fmtDate(d){return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});}
 function buildPlan(input,now){
   now=now||new Date();
@@ -220,7 +238,7 @@ function buildPlan(input,now){
     :totalHours>daysLeft*hours?"Capacity risk: estimated "+totalHours+"h vs "+(daysLeft*hours)+"h available. Cut a step or add hours."
     :"Main risk is polishing in private. The public link comes before the pretty version.";
   const ticket="S-"+Math.abs([...goal].reduce((a,c)=>((a*31+c.charCodeAt(0))|0),7)%9000+1000);
-  return {ticket,goal,done:(input.done||"").trim(),domain:domain.label,daysLeft,hours,sessions,totalHours,
+  return {ticket,goal,done:(input.done||"").trim(),domain:domain.label,daysLeft,hours,sessions,totalHours,budget:allInBudget(input),
     steps:dated,next:domain.next,outScope:domain.cut,risk,
     deadline:fmtDate(deadline)};
 }
@@ -228,22 +246,23 @@ function planToMarkdown(p){
   const lines=["# Work order "+p.ticket+" — "+p.goal,"",
    "- Done when: "+(p.done||"a stranger can try the result"),
    "- Deadline: "+p.deadline+" ("+p.daysLeft+" days left)",
-   "- Budget: ~"+p.totalHours+"h in "+p.sessions+" sessions of "+p.hours+"h",
+   "- Time budget: ~"+p.totalHours+"h in "+p.sessions+" sessions of "+p.hours+"h",
+   "- All-in money budget: "+fmtMoney((p.budget||{}).allIn)+" total = "+fmtMoney((p.budget||{}).items)+" items + "+fmtMoney((p.budget||{}).shipping)+" shipping + "+fmtMoney((p.budget||{}).hidden)+" hidden costs (tax/fees/wrapping/returns) — the total already includes shipping and hidden costs",
    "- Out of scope: "+p.outScope,"- Top risk: "+p.risk,"",
    "## Next 15 minutes",p.next,"","## Steps"];
   p.steps.forEach(s=>lines.push("- ["+(s.done?"x":" ")+"] **"+s.date+"** — "+s.text));
   lines.push("","_Planned by Shipmas Helper Agent (browser-native prototype)._");
   return lines.join("\n");
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={buildPlan,planToMarkdown,detectDomain};}
+if(typeof module!=="undefined"&&module.exports){module.exports={buildPlan,planToMarkdown,detectDomain,allInBudget,fmtMoney};}
 
 /* ---------- UI (browser only) ---------- */
 if(typeof document!=="undefined"){
 const $=id=>document.getElementById(id);
 const PRESETS=[
- {goal:"Build a Fetch.ai agent demo people can hire by Dec 20",done:"A stranger opens the link, hires the agent, gets a useful plan",hours:4,hasCode:true,hasAudience:false,hasAssets:true},
- {goal:"Launch my Christmas gift guide this weekend",done:"A stranger can open the link and pick a gift in under a minute",hours:2,hasCode:false,hasAudience:true,hasAssets:false},
- {goal:"Create a 1-week content plan for my hackathon project",done:"7 posts drafted, first one published today",hours:1,hasCode:false,hasAudience:false,hasAssets:true}];
+ {goal:"Build a Fetch.ai agent demo people can hire by Dec 20",done:"A stranger opens the link, hires the agent, gets a useful plan",hours:4,hasCode:true,hasAudience:false,hasAssets:true,budgetItems:0,budgetShipping:0,budgetHidden:0},
+ {goal:"Launch my Christmas gift guide this weekend",done:"A stranger can open the link and pick a gift in under a minute",hours:2,hasCode:false,hasAudience:true,hasAssets:false,budgetItems:100,budgetShipping:15,budgetHidden:10},
+ {goal:"Create a 1-week content plan for my hackathon project",done:"7 posts drafted, first one published today",hours:1,hasCode:false,hasAudience:false,hasAssets:true,budgetItems:0,budgetShipping:0,budgetHidden:0}];
 let plan=null;
 const KEY="shipmas-helper-v1",FB="shipmas-helper-feedback";
 function setState(s){$("agentState").textContent=s;}
@@ -255,11 +274,25 @@ function render(){
   $("orderTitle").textContent="Work order "+plan.ticket+" — "+plan.goal;
   const meta=$("orderMeta");meta.textContent="";
   [["Type",plan.domain],["Deadline",plan.deadline+" ("+plan.daysLeft+"d left)"],
-   ["Budget","~"+plan.totalHours+"h · "+plan.sessions+" sessions"],
+   ["Time budget","~"+plan.totalHours+"h · "+plan.sessions+" sessions"],
+   ["All-in budget",fmtMoney((plan.budget||{}).allIn)+" (incl. shipping + hidden)"],
    ["Done when",plan.done||"a stranger can try the result"]].forEach(([k,v])=>{
     const s=document.createElement("span");const b=document.createElement("b");b.textContent=k+": ";
     s.append(b,document.createTextNode(v));meta.append(s);});
   $("nextAction").textContent="⏱ Next 15 minutes: "+plan.next;
+  const bb=$("budgetBox");bb.textContent="";
+  const bh=document.createElement("b");bh.textContent="All-in budget — total includes shipping & hidden costs";bb.append(bh);
+  const bt=document.createElement("table");const bud=plan.budget||{items:0,shipping:0,hidden:0,allIn:0};
+  [["Items",bud.items],["Shipping",bud.shipping],["Hidden costs (tax / fees / wrapping / returns)",bud.hidden],
+   ["All-in total",bud.allIn]].forEach(([k,v],i)=>{
+    const tr=document.createElement("tr");if(i===3)tr.className="total";
+    const a=document.createElement("td");a.textContent=k;
+    const c=document.createElement("td");c.textContent=fmtMoney(v);tr.append(a,c);bt.append(tr);});
+  bb.append(bt);
+  const bp=document.createElement("p");
+  bp.textContent=bud.allIn>0?"Judge every price against the "+fmtMoney(bud.allIn)+" all-in total — not the item price alone."
+    :"No money budget set yet — add items, shipping and hidden costs above so the total is honest before you buy.";
+  bb.append(bp);
   const ol=$("steps");ol.textContent="";
   plan.steps.forEach((s,i)=>{
     const li=document.createElement("li");
@@ -282,7 +315,8 @@ function render(){
 }
 function hire(fromPreset){
   const input={goal:$("goal").value,done:$("done").value,deadline:$("deadline").value,
-    hours:$("hours").value,hasCode:$("hasCode").checked,hasAudience:$("hasAudience").checked,hasAssets:$("hasAssets").checked};
+    hours:$("hours").value,hasCode:$("hasCode").checked,hasAudience:$("hasAudience").checked,hasAssets:$("hasAssets").checked,
+    budgetItems:$("budgetItems").value,budgetShipping:$("budgetShipping").value,budgetHidden:$("budgetHidden").value};
   if(!input.goal.trim()){status("Tell me the job first — one line is enough.");$("goal").focus();return;}
   setState("hired → interviewing → scoping…");status("Elfred is scoping your job…");
   setTimeout(()=>{plan=buildPlan(input);setState("plan ready — executing");status("Work order "+plan.ticket+" ready. Start with the 15-minute action.");
@@ -302,6 +336,7 @@ document.querySelectorAll("[data-preset]").forEach(btn=>btn.addEventListener("cl
   const p=PRESETS[Number(btn.dataset.preset)];
   $("goal").value=p.goal;$("done").value=p.done;$("hours").value=String(p.hours);
   $("hasCode").checked=p.hasCode;$("hasAudience").checked=p.hasAudience;$("hasAssets").checked=p.hasAssets;
+  $("budgetItems").value=p.budgetItems||"";$("budgetShipping").value=p.budgetShipping||"";$("budgetHidden").value=p.budgetHidden||"";
   const shipmas=new Date("2026-12-20T23:59:59-08:00");
   const d=Date.now()<shipmas.getTime()?shipmas:new Date(Date.now()+6*86400000);
   $("deadline").value=d.toISOString().slice(0,10);
@@ -312,7 +347,8 @@ $("downloadMd").addEventListener("click",()=>{if(!plan)return;
   a.href=URL.createObjectURL(new Blob([planToMarkdown(plan)],{type:"text/markdown"}));
   a.download="work-order-"+plan.ticket+".md";a.click();URL.revokeObjectURL(a.href);});
 $("share").addEventListener("click",()=>{if(!plan)return;
-  const q=new URLSearchParams({goal:plan.goal,done:plan.done,hours:String(plan.hours)});
+  const bud=plan.budget||{};const q=new URLSearchParams({goal:plan.goal,done:plan.done,hours:String(plan.hours),
+    budgetItems:String(bud.items||0),budgetShipping:String(bud.shipping||0),budgetHidden:String(bud.hidden||0)});
   copyText(location.origin+location.pathname+"#"+q.toString(),"Share link copied — it pre-fills the hire form.");});
 $("printBtn").addEventListener("click",()=>window.print());
 function feedback(up){let f={up:0,down:0};try{f=JSON.parse(localStorage.getItem(FB))||f;}catch(e){}
@@ -344,7 +380,10 @@ $("termIn").addEventListener("keydown",e=>{if(e.key!=="Enter")return;
 /* restore: share link first, then saved plan */
 (function(){if(location.hash.length>1){const q=new URLSearchParams(location.hash.slice(1));
     if(q.get("goal")){$("goal").value=q.get("goal");$("done").value=q.get("done")||"";
-      if(q.get("hours"))$("hours").value=q.get("hours");status("Shared hire pre-filled — hit “Hire agent”.");return;}}
+      if(q.get("hours"))$("hours").value=q.get("hours");
+      $("budgetItems").value=q.get("budgetItems")||"";$("budgetShipping").value=q.get("budgetShipping")||"";
+      $("budgetHidden").value=q.get("budgetHidden")||"";
+      status("Shared hire pre-filled — hit “Hire agent”.");return;}}
   try{const saved=JSON.parse(localStorage.getItem(KEY));
     if(saved&&saved.steps){plan=saved;setState("resumed — work order "+plan.ticket);render();}}catch(e){}})();
 }
